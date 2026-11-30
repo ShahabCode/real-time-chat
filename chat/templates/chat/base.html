@@ -6,121 +6,115 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}چت‌روم{% endblock %}</title>
 
-    <!-- استایل‌های ساده برای زیباسازی -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700&display=swap" rel="stylesheet">
+
     <style>
-        /* تنظیمات کلی صفحه */
+        :root {
+            --bg: #0f172a;
+            --bg-grad: radial-gradient(circle at 20% 0%, #1e293b 0%, #0f172a 60%);
+            --surface: #1e293b;
+            --surface-2: #273449;
+            --border: #334155;
+            --text: #e2e8f0;
+            --muted: #94a3b8;
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --success: #22c55e;
+            --danger: #ef4444;
+            --radius: 14px;
+        }
+
+        * { box-sizing: border-box; }
+
         body {
-            font-family: 'Vazirmatn', Tahoma, sans-serif; /* فونت پیشنهادی */
-            background-color: #f4f7f6;
             margin: 0;
-            padding: 0;
+            min-height: 100vh;
+            font-family: 'Vazirmatn', Tahoma, sans-serif;
+            background: var(--bg-grad);
+            color: var(--text);
             display: flex;
             justify-content: center;
             align-items: center;
-            min-height: 100vh;
+            padding: 16px;
         }
 
-        /* کانتینر اصلی فرم‌ها */
-        .auth-container {
-            background-color: #ffffff;
-            padding: 30px 40px;
-            border-radius: 10px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        a { color: var(--primary); text-decoration: none; }
+        a:hover { text-decoration: underline; }
+
+        /* ---------- Cards ---------- */
+        .card {
             width: 100%;
-            max-width: 400px;
-            box-sizing: border-box;
+            max-width: 440px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 32px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, .35);
         }
+        .card.wide { max-width: 640px; }
+        .card h2 { margin: 0 0 24px; text-align: center; font-size: 22px; }
 
-        .auth-container h2 {
-            text-align: center;
-            color: #333;
-            margin-bottom: 25px;
-        }
-
-        /* استایل گروه‌های فرم */
-        .form-group {
-            margin-bottom: 15px;
-        }
-
+        /* ---------- Forms ---------- */
+        .form-group { margin-bottom: 16px; }
         .form-group label {
-            display: block;
-            margin-bottom: 8px;
-            color: #555;
-            font-weight: bold;
-            font-size: 14px;
+            display: block; margin-bottom: 6px;
+            font-size: 13px; color: var(--muted); font-weight: 500;
         }
-
-        .form-group input {
+        input[type="text"], input[type="password"] {
             width: 100%;
-            padding: 10px 12px;
-            border: 1px solid #ccc;
-            border-radius: 6px;
-            box-sizing: border-box;
-            font-family: inherit;
-            font-size: 14px;
-            transition: border-color 0.3s;
+            padding: 11px 14px;
+            background: var(--bg);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-family: inherit; font-size: 14px;
+            transition: border-color .2s, box-shadow .2s;
         }
-
-        .form-group input:focus {
-            border-color: #4a90e2;
+        input:focus {
             outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, .25);
         }
+        .helptext, .form-group small { display: block; margin-top: 4px; font-size: 12px; color: var(--muted); }
+        .errorlist { list-style: none; margin: 6px 0 0; padding: 0; color: var(--danger); font-size: 12px; }
 
-        /* استایل دکمه‌ها */
+        /* ---------- Buttons ---------- */
         .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
             width: 100%;
-            padding: 12px;
-            background-color: #4a90e2;
-            color: white;
-            border: none;
-            border-radius: 6px;
-            font-size: 16px;
-            font-family: inherit;
+            padding: 11px 16px;
+            background: var(--primary); color: #fff;
+            border: none; border-radius: 10px;
+            font-family: inherit; font-size: 15px; font-weight: 500;
             cursor: pointer;
-            transition: background-color 0.3s;
-            margin-top: 10px;
+            transition: background .2s, transform .05s;
         }
+        .btn:hover { background: var(--primary-hover); text-decoration: none; }
+        .btn:active { transform: scale(.98); }
+        .btn:disabled { opacity: .5; cursor: not-allowed; }
+        .btn-ghost {
+            background: transparent; color: var(--muted);
+            border: 1px solid var(--border); width: auto; padding: 6px 14px; font-size: 13px;
+        }
+        .btn-ghost:hover { background: var(--surface-2); color: var(--text); }
 
-        .btn:hover {
-            background-color: #357abd;
+        /* ---------- Alerts / links ---------- */
+        .alert {
+            background: rgba(239, 68, 68, .12);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, .35);
+            padding: 10px 12px; border-radius: 10px;
+            margin-bottom: 16px; font-size: 13px; text-align: center;
         }
-
-        /* استایل لینک‌های پایین فرم */
-        .auth-link {
-            text-align: center;
-            margin-top: 20px;
-            font-size: 14px;
-            color: #666;
-        }
-
-        .auth-link a {
-            color: #4a90e2;
-            text-decoration: none;
-            font-weight: bold;
-        }
-
-        .auth-link a:hover {
-            text-decoration: underline;
-        }
-
-        /* استایل پیام‌های خطا */
-        .error-msg {
-            background-color: #f8d7da;
-            color: #721c24;
-            padding: 10px;
-            border-radius: 6px;
-            margin-bottom: 15px;
-            text-align: center;
-            font-size: 14px;
-            border: 1px solid #f5c6cb;
-        }
+        .auth-link { text-align: center; margin-top: 20px; font-size: 14px; color: var(--muted); }
+        .auth-link a { font-weight: 700; }
     </style>
+
+    {% block extra_head %}{% endblock %}
 </head>
 <body>
-
-    <!-- بلوکی که محتوای صفحات دیگر (ورود و ثبت‌نام) در اینجا قرار می‌گیرد -->
-    {% block content %}
-    {% endblock %}
-
+    {% block content %}{% endblock %}
 </body>
 </html>

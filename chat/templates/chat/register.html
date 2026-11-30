@@ -1,17 +1,30 @@
 {% extends 'chat/base.html' %}
 
-{% block title %}ثبت نام{% endblock %}
+{% block title %}ثبت‌نام{% endblock %}
 
 {% block content %}
-<div class="auth-container">
-    <h2>ثبت نام 📝</h2>
+<div class="card">
+    <h2>ثبت‌نام 📝</h2>
+
     <form method="POST">
         {% csrf_token %}
-        {{ form.as_p }}
-        <button type="submit" class="btn">ثبت نام</button>
+
+        {% for field in form %}
+            <div class="form-group">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}
+                    <small>{{ field.help_text|safe }}</small>
+                {% endif %}
+                {{ field.errors }}
+            </div>
+        {% endfor %}
+
+        <button type="submit" class="btn">ثبت‌نام</button>
     </form>
+
     <div class="auth-link">
-        حساب داری؟ <a href="{% url 'login' %}">وارد شو</a>
+        حساب دارید؟ <a href="{% url 'login' %}">وارد شوید</a>
     </div>
 </div>
 {% endblock %}
