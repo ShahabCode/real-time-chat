@@ -1,0 +1,197 @@
+{% extends 'chat/base.html' %}
+
+{% block title %}روم {{ room.name }}{% endblock %}
+
+{% block extra_head %}
+<style>
+    body { padding: 0; align-items: stretch; }
+
+    .chat {
+        width: 100%; max-width: 760px; margin: 0 auto;
+        height: 100vh;
+        display: flex; flex-direction: column;
+        background: var(--surface);
+        border-left: 1px solid var(--border);
+        border-right: 1px solid var(--border);
+    }
+
+    .chat-header {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 14px 18px;
+        background: var(--surface-2);
+        border-bottom: 1px solid var(--border);
+    }
+    .chat-title { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+    .status { font-size: 12px; font-weight: 400; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .dot.online { background: var(--success); }
+    .dot.offline { background: var(--danger); }
+
+    .chat-messages {
+        flex: 1; overflow-y: auto;
+        padding: 18px;
+        display: flex; flex-direction: column; gap: 10px;
+    }
+
+    .msg { max-width: 75%; display: flex; flex-direction: column; }
+    .msg .bubble {
+        padding: 9px 13px;
+        border-radius: 14px;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        line-height: 1.7; font-size: 14px;
+        word-break: break-word; white-space: pre-wrap;
+    }
+    .msg .meta { font-size: 11px; color: var(--muted); margin-bottom: 3px; display: flex; gap: 8px; }
+    .msg .meta b { color: var(--text); font-weight: 500; }
+
+    /* RTL: "mine" sits on the right (start), others on the left (end) */
+    .msg.mine { align-self: flex-start; }
+    .msg.mine .bubble { background: var(--primary); border-color: var(--primary); color: #fff; border-top-right-radius: 4px; }
+    .msg.other { align-self: flex-end; }
+    .msg.other .bubble { border-top-left-radius: 4px; }
+
+    .empty-chat { margin: auto; color: var(--muted); font-size: 14px; }
+
+    .chat-input {
+        display: flex; gap: 8px;
+        padding: 12px 16px;
+        border-top: 1px solid var(--border);
+        background: var(--surface-2);
+    }
+    .chat-input input { flex: 1; }
+    .chat-input .btn { width: auto; padding: 0 20px; }
+
+    @media (max-width: 600px) {
+        .msg { max-width: 90%; }
+        .chat { border: none; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="chat">
+    <div class="chat-header">
+        <div class="chat-title">
+            <span># {{ room.name }}</span>
+            <span class="status"><span class="dot" id="status-dot"></span><span id="status-text">در حال اتصال...</span></span>
+        </div>
+        <a href="{% url 'home' %}" class="btn btn-ghost">بازگشت</a>
+    </div>
+
+    <div class="chat-messages" id="chat-messages">
+        {% for message in messages %}
+            <div class="msg {% if message.user_id == request.user.id %}mine{% else %}other{% endif %}">
+                <div class="meta">
+                    <b>{{ message.user.username }}</b>
+                    <span data-ts="{{ message.timestamp|date:'c' }}"></span>
+                </div>
+                <div class="bubble">{{ message.content }}</div>
+            </div>
+        {% empty %}
+            <div class="empty-chat" id="empty-chat">هنوز پیامی نیست. اولین پیام را بفرستید 👋</div>
+        {% endfor %}
+    </div>
+
+    <form class="chat-input" id="chat-form" autocomplete="off">
+        <input type="text" id="chat-input" maxlength="1000" placeholder="پیام خود را بنویسید..." autofocus>
+        <button type="submit" class="btn" id="send-btn" disabled>ارسال</button>
+    </form>
+</div>
+
+{{ room.name|json_script:"room-name" }}
+{{ request.user.username|json_script:"current-user" }}
+
+<script>
+    const roomName = JSON.parse(document.getElementById('room-name').textContent);
+    const currentUser = JSON.parse(document.getElementById('current-user').textContent);
+
+    const box = document.getElementById('chat-messages');
+    const form = document.getElementById('chat-form');
+    const input = document.getElementById('chat-input');
+    const sendBtn = document.getElementById('send-btn');
+    const dot = document.getElementById('status-dot');
+    const statusText = document.getElementById('status-text');
+
+    let socket = null;
+    let retry = 0;
+
+    function formatTime(iso) {
+        const d = new Date(iso);
+        if (isNaN(d)) return '';
+        return d.toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function scrollToBottom() { box.scrollTop = box.scrollHeight; }
+
+    function setStatus(state, text) {
+        dot.className = 'dot ' + state;
+        statusText.textContent = text;
+        sendBtn.disabled = state !== 'online';
+    }
+
+    // Build the message with textContent (never innerHTML) so nobody can inject HTML/JS.
+    function addMessage(username, content, timestamp) {
+        const empty = document.getElementById('empty-chat');
+        if (empty) empty.remove();
+
+        const wrap = document.createElement('div');
+        wrap.className = 'msg ' + (username === currentUser ? 'mine' : 'other');
+
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+        const name = document.createElement('b');
+        name.textContent = username;
+        const time = document.createElement('span');
+        time.textContent = formatTime(timestamp);
+        meta.append(name, time);
+
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble';
+        bubble.textContent = content;
+
+        wrap.append(meta, bubble);
+        box.appendChild(wrap);
+        scrollToBottom();
+    }
+
+    function connect() {
+        const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
+        socket = new WebSocket(
+            protocol + '://' + window.location.host + '/ws/chat/' + encodeURIComponent(roomName) + '/'
+        );
+
+        socket.onopen = function () {
+            retry = 0;
+            setStatus('online', 'آنلاین');
+        };
+
+        socket.onmessage = function (e) {
+            const data = JSON.parse(e.data);
+            addMessage(data.username, data.message, data.timestamp);
+        };
+
+        socket.onclose = function () {
+            setStatus('offline', 'قطع شد، تلاش مجدد...');
+            // simple exponential backoff, max 10s
+            const delay = Math.min(1000 * 2 ** retry++, 10000);
+            setTimeout(connect, delay);
+        };
+    }
+
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const text = input.value.trim();
+        if (!text || !socket || socket.readyState !== WebSocket.OPEN) return;
+        socket.send(JSON.stringify({ message: text }));
+        input.value = '';
+    });
+
+    // format times of messages rendered by Django
+    document.querySelectorAll('[data-ts]').forEach(function (el) {
+        el.textContent = formatTime(el.dataset.ts);
+    });
+    scrollToBottom();
+    connect();
+</script>
+{% endblock %}

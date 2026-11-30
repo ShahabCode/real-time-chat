@@ -1,0 +1,80 @@
+{% extends 'chat/base.html' %}
+
+{% block title %}خانه{% endblock %}
+
+{% block extra_head %}
+<style>
+    .home-header {
+        display: flex; justify-content: space-between; align-items: center;
+        margin-bottom: 24px; gap: 12px;
+    }
+    .home-header .hello { font-size: 15px; color: var(--muted); }
+    .home-header .hello b { color: var(--text); }
+
+    .section-title { font-size: 13px; color: var(--muted); margin: 0 0 10px; }
+
+    .room-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 10px;
+        margin-bottom: 28px;
+    }
+    .room-link {
+        display: block;
+        padding: 14px;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        color: var(--text);
+        font-weight: 500;
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        transition: border-color .2s, transform .1s;
+    }
+    .room-link:hover { border-color: var(--primary); transform: translateY(-2px); text-decoration: none; }
+    .room-link span { color: var(--primary); margin-left: 4px; }
+
+    .empty {
+        text-align: center; color: var(--muted);
+        padding: 24px; border: 1px dashed var(--border);
+        border-radius: 12px; margin-bottom: 28px; font-size: 14px;
+    }
+    .new-room { display: flex; gap: 8px; }
+    .new-room .form-group { flex: 1; margin: 0; }
+    .new-room .btn { width: auto; white-space: nowrap; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card wide">
+    <div class="home-header">
+        <div class="hello">خوش آمدی، <b>{{ user.username }}</b> 👋</div>
+        <a href="{% url 'logout' %}" class="btn btn-ghost">خروج</a>
+    </div>
+
+    <h2>روم‌های چت 💬</h2>
+
+    {% if rooms %}
+        <p class="section-title">روم‌های موجود</p>
+        <div class="room-grid">
+            {% for room in rooms %}
+                <a class="room-link" href="{% url 'room' room.name %}"><span>#</span>{{ room.name }}</a>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty">هنوز رومی ساخته نشده. اولین روم خود را بسازید!</div>
+    {% endif %}
+
+    {% if error %}
+        <div class="alert">{{ error }}</div>
+    {% endif %}
+
+    <p class="section-title">ساخت روم جدید</p>
+    <form method="POST" class="new-room">
+        {% csrf_token %}
+        <div class="form-group">
+            <input type="text" name="room_name" maxlength="100" placeholder="نام روم، مثلاً python" required>
+        </div>
+        <button type="submit" class="btn">ساخت ➕</button>
+    </form>
+</div>
+{% endblock %}
