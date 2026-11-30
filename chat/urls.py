@@ -5,4 +5,6 @@ urlpatterns = [
     path('register/', views.register_view, name='register'),
     path('login/', views.login_view, name='login'),
     path('logout/', views.logout_view, name='logout'),
+    path('', views.home, name='home'),
+    path('rooms/<str:room_name>/', views.room, name='room'),
 ]
