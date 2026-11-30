@@ -131,3 +131,14 @@ MAILERS = {
 }
 
 ASGI_APPLICATION = 'real_time_chat.asgi.application'
+
+
+LOGIN_URL = 'login'
+LOGIN_REDIRECT_URL = 'home'
+LOGOUT_REDIRECT_URL = 'login'
+
+CHANNEL_LAYERS = {
+    'default': {
+        'BACKEND': 'channels.layers.InMemoryChannelLayer',
+    }
+}
